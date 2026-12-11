@@ -252,7 +252,7 @@ function spawnWave(){
     const elite=(wave%5===0&&i===0)||(patrol&&i===count-1);
     const role=elite?'guardian':wave>=3&&i%7===4?'heavy':wave>=2&&i%6===3?'scout':wave>=6&&i%9===5?'medic':'rifle';
     const hp=(elite?260:role==='heavy'?82:role==='scout'?38:role==='medic'?64:50)*(difficulty==='elite'?1.35:difficulty==='hard'?1.15:1);
-    enemies.push({x,z,hp,maxHp:hp,armor:waveEvent==='ARMOR RESPONSE'?24:0,elite,role,hit:0,fire:.9+Math.random()*2.2,phase:Math.random()*6,revealed:0});
+    enemies.push({x,z,hp,maxHp:hp,armor:waveEvent==='ARMOR RESPONSE'?24:0,elite,role,hit:0,fire:.5+Math.random()*1.5,phase:Math.random()*6,revealed:0});
   }
   if(waveEvent==='BOUNTY CONTRACT'){bountyTarget=enemies[Math.floor(Math.random()*enemies.length)];if(bountyTarget)bountyTarget.bounty=true}
   waveEliminations=0;$('objectiveKilled').textContent='0';$('wave').textContent=wave;$('round').textContent=`ARENA · WAVE ${wave}`;$('status').textContent=eliteWave?'ELITE WAVE · '+waveEvent:waveEvent;$('objectiveCount').textContent=count;
@@ -331,7 +331,7 @@ function shoot(){
   lastShot=now;const g=gunData[weaponType];if(ammag<=0){burstShotsRemaining=0;reload();return}ammag--;muzzleFlash=.07;recoil=Math.min(.12,recoil+(weaponType==='shotgun'?.038:weaponType==='dmr'?.028:.014));sfx('shot');tracers.push({life:.11,head:false});updateAmmo();
   if(weaponType==='burst'){
     burstShotsRemaining=burstFollowup?burstShotsRemaining-1:mouseHeld?2:0;
-    burstNextAt=now+(burstShotsRemaining>0?72:420);
+    burstNextAt=now+(burstShotsRemaining>0?72:240);
   }else burstShotsRemaining=0;
   let target=null,best=Infinity,targets=[];
   const attachment=$('attachment')?.value||'standard',sight=$('sightMode')?.value||'redDot';
@@ -591,10 +591,10 @@ function animate(time=0){
       const dx=player.x-e.x,dz=player.z-e.z,dist=Math.hypot(dx,dz);
       if(e.role==='medic'&&Math.random()<dt*.8){const ally=enemies.find(a=>a!==e&&a.hp<a.maxHp&&Math.hypot(a.x-e.x,a.z-e.z)<7);if(ally)ally.hp=Math.min(ally.maxHp,ally.hp+5)}
       if(dist>5){let speed=e.role==='heavy'?.9:e.role==='scout'?2.5:e.role==='medic'?1.35:e.role==='guardian'?1.05:1.8;if(e.slowed>0)speed*=.55;if(waveEvent==='RAPID DEPLOYMENT')speed*=1.22;const nx=e.x+dx/dist*speed*dt,nz=e.z+dz/dist*speed*dt;if(!blocked(nx,e.z))e.x=nx;if(!blocked(e.x,nz))e.z=nz}
-      const awareness=$('attachment')?.value==='suppressor'&&e.alerted<=0?7.5:difficulty==='elite'?11:difficulty==='hard'?10:9;
+      const awareness=$('attachment')?.value==='suppressor'&&e.alerted<=0?7.5:11;
       if(dist<awareness&&e.fire<=0){
-        e.fire=difficulty==='elite'?1.85:difficulty==='hard'?2.5:3.4;
-        const los=rayHit(e.x,e.z,Math.atan2(player.z-e.z,player.x-e.x),dist),hitChance=difficulty==='elite'?.86:difficulty==='hard'?.73:.6;if(los.dist>=dist-.3&&!smokeBlocksLine(e.x,e.z,player.x,player.z)&&Math.random()<hitChance){killStreak=0;let incoming=e.role==='guardian'?8:e.role==='heavy'?6:e.role==='medic'?4:e.role==='scout'?3:(difficulty==='elite'?10:difficulty==='hard'?7:3.5);incoming*=waveEvent==='ARMOR RESPONSE'?1.25:1;if(crouched)incoming*=.78;if(classAbilityTimer>0&&playerClass==='sentinel')incoming*=.28;if(barrierTimer>0&&barrierAnchor&&Math.hypot(player.x-barrierAnchor.x,player.z-barrierAnchor.z)<3.2)incoming*=.45;if(armor>0){const absorbed=Math.min(armor,incoming);armor-=absorbed;incoming-=absorbed;}health-=incoming;health=Math.max(0,health);$('health').textContent=Math.round(health);damageFlash=.12;$('damage').style.opacity=.9;if(health<=0)gameOver()}
+        e.fire=difficulty==='elite'?1:difficulty==='hard'?1.35:1.75;
+        const los=rayHit(e.x,e.z,Math.atan2(player.z-e.z,player.x-e.x),dist);if(los.dist>=dist-.3&&!smokeBlocksLine(e.x,e.z,player.x,player.z)){killStreak=0;let incoming=e.role==='guardian'?14:e.role==='heavy'?11:e.role==='medic'?7:e.role==='scout'?5:(difficulty==='elite'?11:difficulty==='hard'?8:6);incoming*=waveEvent==='ARMOR RESPONSE'?1.25:1;if(crouched)incoming*=.78;if(classAbilityTimer>0&&playerClass==='sentinel')incoming*=.28;if(barrierTimer>0&&barrierAnchor&&Math.hypot(player.x-barrierAnchor.x,player.z-barrierAnchor.z)<3.2)incoming*=.45;if(armor>0){const absorbed=Math.min(armor,incoming);armor-=absorbed;incoming-=absorbed;}health-=incoming;health=Math.max(0,health);$('health').textContent=Math.round(health);damageFlash=.12;$('damage').style.opacity=.9;if(health<=0)gameOver()}
       }
     }
     for(let i=grenadesActive.length-1;i>=0;i--){
