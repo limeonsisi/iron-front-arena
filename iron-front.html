@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>IRON FRONT V52 — Restored Menu</title>
+<style>
+:root{--amber:#ffb64a;--cyan:#76d6ee}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d12;color:#edf6fa;font-family:Inter,"Segoe UI",Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 52%,rgba(0,4,8,.58) 100%)}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:3}
+.top{position:absolute;left:20px;right:20px;top:18px;display:flex;justify-content:space-between}
+.brand{font-size:13px;font-weight:900;letter-spacing:4px}.brand span{color:var(--amber)}
+.pill,.hudBox{border:1px solid #819db166;background:#07111bdd;backdrop-filter:blur(8px);border-radius:8px;box-shadow:0 8px 28px #0007}
+.pill{padding:9px 12px;font-size:11px;letter-spacing:1px}
+#status{position:absolute;top:18px;left:50%;transform:translateX(-50%);padding:7px 11px;border:1px solid #819db155;border-radius:7px;background:#07111bd9;color:#ffc974;font-size:10px;letter-spacing:2px;text-shadow:0 1px 5px #000}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+#cross:before,#cross:after{content:"";position:absolute;left:50%;top:50%;background:#edf7f4;box-shadow:0 0 5px #000;transform:translate(-50%,-50%)}
+#cross:before{width:2px;height:18px}#cross:after{width:18px;height:2px}
+#scopeOverlay{display:none;position:fixed;inset:0;z-index:2;pointer-events:none;place-items:center}
+#scopeOverlay.show{display:grid}
+#scopeRing{position:relative;width:72vmin;height:72vmin;border:1px solid #a9d8e877;border-radius:50%;box-shadow:0 0 0 100vmax rgba(0,5,9,.5),inset 0 0 25px #07111b99}
+#scopeOverlay.large #scopeRing{width:88vmin;height:88vmin}
+#scopeRing:before,#scopeRing:after{content:"";position:absolute;left:50%;top:50%;background:#d8f1e7a6;transform:translate(-50%,-50%)}
+#scopeRing:before{width:1px;height:22px}#scopeRing:after{height:1px;width:22px}
+#hit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;color:var(--amber);opacity:0;text-shadow:0 2px 8px #000}
+#stats{position:absolute;left:20px;bottom:20px;display:flex;gap:8px}.stat{min-width:88px;padding:8px 12px}.stat small{display:block;color:#91aabd;font-size:8px;letter-spacing:2px}.stat b{font-size:19px}
+#weapon{position:absolute;right:20px;bottom:20px;text-align:right;padding:9px 12px;min-width:170px}#weapon small{display:block;color:#91aabd;font-size:8px;letter-spacing:2px}#weapon b{display:block;margin:3px 0;font-size:17px}
+#ammo.low{color:#ffd27a}#ammo.empty{color:#ff7770}
+#stamina{position:absolute;left:20px;bottom:104px;width:180px;height:5px;border:1px solid #819db155;border-radius:8px;background:#172631;overflow:hidden}#staminaFill{height:100%;width:100%;background:linear-gradient(90deg,#4da98d,#b3dc78)}
+#reload{position:absolute;left:50%;bottom:24px;width:220px;height:5px;transform:translateX(-50%);border:1px solid #ffc15f66;border-radius:8px;background:#172631;overflow:hidden;display:none}#reloadFill{height:100%;width:0;background:linear-gradient(90deg,#bc7a35,#ffd58a)}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);color:var(--amber);font-weight:900;letter-spacing:3px;text-shadow:0 2px 10px #000;text-align:center}
+#overlay,#pause{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(circle at 50% 32%,rgba(31,58,73,.88),rgba(5,12,18,.97))}
+.panel{width:min(650px,92vw);max-height:92vh;overflow:auto;border:1px solid #91b5c966;border-radius:16px;padding:28px;background:linear-gradient(145deg,#183039f7,#071018fa);box-shadow:0 30px 100px #000b}
+#careerCard{display:grid;grid-template-columns:1.35fr repeat(3,1fr);gap:8px;margin:12px 0 16px}
+.careerStat{min-width:0;padding:9px 10px;border:1px solid #7192a544;border-radius:8px;background:#07141ed9}
+.careerStat small{display:block;color:#89a5b6;font-size:8px;letter-spacing:1.2px}
+.careerStat b{display:block;margin-top:4px;color:#e5f1f5;font-size:14px}
+#touchControls{display:none;position:fixed;inset:0;z-index:6;pointer-events:none;touch-action:none}
+#touchControls.active{display:block}
+.touchPad{position:absolute;width:112px;height:112px;border:1px solid #a6d2dd77;border-radius:50%;background:#10232c55;box-shadow:inset 0 0 24px #0007;pointer-events:auto;touch-action:none}
+#movePad{left:14px;bottom:16px}#lookPad{right:16px;bottom:166px}
+.touchPad:after{content:attr(data-label);position:absolute;left:50%;bottom:8px;transform:translateX(-50%);color:#c3dce4aa;font-size:8px;letter-spacing:1px}
+.touchNub{position:absolute;left:50%;top:50%;width:40px;height:40px;border:1px solid #c8eff099;border-radius:50%;background:#5b9daf66;transform:translate(-50%,-50%);pointer-events:none}
+#touchActions{position:absolute;right:10px;bottom:12px;display:grid;grid-template-columns:repeat(3,46px);gap:4px;pointer-events:auto}
+.touchButton{height:40px;padding:0;border:1px solid #86aebc;border-radius:8px;background:#102532e8;color:#e9f4f6;font-size:9px;touch-action:none}
+#touchFire{grid-column:span 2;height:42px;background:#ffc15f;color:#14202a;border:0}
+#rankTrack{height:4px;margin-top:7px;border-radius:6px;background:#1f303a;overflow:hidden}#rankFill{height:100%;width:0;background:linear-gradient(90deg,#4db9cf,#ffc15f)}
+h1{margin:0;font-size:42px;letter-spacing:5px}h1 span{color:var(--amber)}.sub{color:#a2b7c5;font-size:13px;line-height:1.6;margin:8px 0 20px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}label{display:block;margin-bottom:6px;color:#a8bfce;font-size:10px;letter-spacing:1px}
+select,button{width:100%;border:1px solid #65879a;border-radius:7px;background:#20384a;color:#eff8ff;padding:11px 12px;font-weight:700}button{cursor:pointer}button.primary{border:0;background:var(--amber);color:#101820}button:hover{filter:brightness(1.12)}
+.help{border-top:1px solid #82a0b040;margin-top:15px;padding-top:14px;color:#91a9b8;font-size:10px;line-height:1.8}.mobileHelp{display:none}#pause{display:none}#pause .panel{text-align:center;width:min(430px,90vw)}
+#menuExtras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#menuExtras input,#menuExtras select{width:100%;min-width:0;background:#20384a;color:#fff;border:1px solid #64869c;border-radius:7px;padding:10px}
+#operatorPreview{grid-column:1/-1;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:11px 13px;border:1px solid #66869a88;border-radius:10px;background:linear-gradient(110deg,#102334,#0a1722)}
+#operatorBadge{width:48px;height:48px;display:grid;place-items:center;border:1px solid #85b4c5;border-radius:10px;color:#ffca76;font-size:24px;background:radial-gradient(circle,#244a5c,#0b1722)}
+#operatorPreview b{display:block;color:#ffca76;font-size:12px;margin-bottom:3px}#operatorPreview span{display:block;color:#b1c6d1;font-size:10px}#operatorPreview small{display:block;color:#78d5ed;font-size:9px;margin-top:4px}
+#damage{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 42%,rgba(255,45,45,.38) 100%);transition:opacity .08s}
+#minimap{position:absolute;right:20px;top:66px;width:170px;height:170px;border:1px solid #819db188;border-radius:50%;background:#07111bdd;box-shadow:0 8px 28px #0009}
+#minimap:after{content:"TACTICAL MAP";position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);width:150px;text-align:center;color:#91aabd;font-size:8px;letter-spacing:2px}
+#feed{position:absolute;right:20px;top:258px;width:180px;text-align:right;color:#ffc974;font-size:10px;letter-spacing:1px}
+#objective{position:absolute;top:66px;left:50%;transform:translateX(-50%);padding:6px 10px;border:1px solid #819db144;border-radius:6px;background:#07111bc9;text-align:center;color:#d0e0e8;font-size:10px;letter-spacing:1px;text-shadow:0 1px 4px #000}
+#abilityHud,#equipmentHud,#grenadeHud{position:absolute;border:1px solid #819db166;border-radius:8px;background:#07111bdd;backdrop-filter:blur(8px);padding:7px 10px;font-size:9px;color:#c5d9e5;letter-spacing:1px}
+#abilityHud{left:50%;bottom:20px;transform:translateX(-50%);text-align:center}#abilityHud b{color:#ffc15f}
+#equipmentHud{right:20px;bottom:92px;text-align:right}#equipmentHud b,#grenadeHud b{color:#ffc15f}
+#grenadeHud{right:20px;bottom:168px}
+#armory{display:none;position:fixed;inset:0;z-index:12;background:#050b12e8;align-items:center;justify-content:center;padding:16px}
+#streakHud{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.92);opacity:0;border:1px solid #e6b45caa;border-radius:10px;background:linear-gradient(135deg,#101d28ed,#342313e8);color:#ffe0a2;padding:12px 20px;text-align:center;letter-spacing:2px;font-weight:900;font-size:15px;transition:.16s}
+#streakHud small{display:block;margin-top:4px;color:#c2d3dc;font-size:9px;letter-spacing:1px}
+#streakHud.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#bossHud{position:absolute;left:50%;top:118px;width:min(380px,70vw);transform:translateX(-50%);display:none;border:1px solid #a34b46;border-radius:8px;background:#07111bd9;padding:7px 10px;text-align:center;font-size:10px;letter-spacing:1px}
+#bossTrack{height:7px;margin-top:5px;border-radius:8px;background:#3b2525;overflow:hidden}#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#d94b43,#ffb05a)}
+#careerHud{position:absolute;left:50%;top:98px;transform:translateX(-50%);padding:5px 9px;border:1px solid #819db144;border-radius:6px;background:#07111bc9;color:#b9d0dc;font-size:8px;letter-spacing:1.3px;text-align:center;text-shadow:0 1px 4px #000}
+#callsignHud{position:absolute;left:20px;top:43px;color:#a8bfce;font-size:9px;letter-spacing:1.5px}
+#abilityEffect{margin-top:3px;color:#76d6ee;font-size:8px}
+.upgradeCard button:disabled{opacity:.42;cursor:not-allowed;filter:grayscale(.4)}
+.armoryPanel{width:min(720px,96vw);border:1px solid #819db1;border-radius:14px;padding:22px;background:linear-gradient(145deg,#172b3b,#09131d)}
+.armoryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.upgradeCard{border:1px solid #486779;border-radius:9px;background:#0b1925;padding:13px}.upgradeCard b{display:block;color:#ffc15f;margin-bottom:7px}.upgradeCard p{min-height:42px;font-size:11px;color:#a8bdca}.upgradeCard button{padding:9px;font-size:11px}
+@media(max-width:680px){.row,#menuExtras{grid-template-columns:1fr}#careerCard{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:32px}.top{left:10px;right:10px}.brand{letter-spacing:2px}#callsignHud{left:auto;right:10px;top:auto;bottom:196px;font-size:7px;letter-spacing:1px}#status{top:auto;left:10px;bottom:190px;transform:none;padding:5px 7px;font-size:7px;letter-spacing:1px}#stats{left:8px;top:58px;bottom:auto;display:grid;grid-template-columns:repeat(2,68px);gap:5px}.stat{min-width:68px;padding:6px}#minimap{right:8px;top:60px;width:122px;height:122px}#minimap:after{bottom:-17px;font-size:7px}#careerHud{top:220px;padding:4px 7px;font-size:7px;letter-spacing:1px}#stamina{left:10px;bottom:142px;width:125px}#weapon{right:8px;bottom:360px;min-width:132px;padding:7px}#equipmentHud{right:8px;top:294px;bottom:auto;font-size:8px}#grenadeHud{right:8px;top:248px;bottom:auto}#abilityHud{top:248px;bottom:auto;left:8px;transform:none;font-size:8px}#feed{right:8px;top:340px;width:150px}#objective{top:190px;width:66%;font-size:8px;line-height:1.6}#lookPad{right:16px;bottom:220px}.mobileHelp{display:inline}.desktopHelp{display:none}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div><div id="scopeOverlay"><div id="scopeRing"></div></div><div id="damage"></div>
+<div id="hud">
+  <div class="top"><div class="brand">IRON <span>FRONT</span></div><div class="pill" id="round">ARENA · WAVE 1</div></div>
+  <div id="callsignHud">OPERATOR · OPERATOR</div>
+  <div id="status">STANDARD OPERATION</div><div id="cross"></div><div id="hit">✕</div><div id="toast"></div>
+  <div id="stamina"><div id="staminaFill"></div></div>
+  <canvas id="minimap" width="170" height="170"></canvas>
+  <div id="objective">CLEAR THE WAVE · <span id="objectiveKilled">0</span>/<span id="objectiveCount">6</span> · <span id="creditCount">0 CR</span> · <span id="xpCount">0 XP</span></div>
+  <div id="careerHud">CAREER · 0 ELIMINATIONS · BEST STREAK 0</div>
+  <div id="feed"></div>
+  <div id="stats"><div class="stat hudBox"><small>HEALTH</small><b id="health">100</b></div><div class="stat hudBox"><small>ARMOR</small><b id="armorValue">0</b></div><div class="stat hudBox"><small>ELIMINATIONS</small><b id="kills">0</b></div><div class="stat hudBox"><small>WAVE</small><b id="wave">1</b></div></div>
+  <div id="weapon" class="hudBox"><small>PRIMARY WEAPON</small><b id="gunname">ASSAULT RIFLE</b><small id="ammo">30 / 120</small></div>
+  <div id="reload"><div id="reloadFill"></div></div>
+  <div id="streakHud"><span id="streakTitle">COMBAT STREAK</span><small id="streakSub">FIELD MOMENTUM</small></div>
+  <div id="bossHud"><b id="bossName">ELITE GUARDIAN</b><div id="bossTrack"><div id="bossFill"></div></div></div>
+  <div id="abilityHud"><b>[E] CLASS ABILITY</b><div id="abilityStatus">READY</div><div id="abilityEffect"></div></div>
+  <div id="grenadeHud"><b>[G]</b> THROW · <b id="grenadeType">FRAG</b> · <span id="grenadeCount">3</span></div>
+  <div id="equipmentHud"><b>[H]</b> MEDKIT <span id="medkitCount">2</span> · <b>[J]</b> ARMOR <span id="armorCount">2</span><br><b>[T]</b> CYCLE GRENADE · <b>[B]</b> ARMORY</div>
+  <div id="touchControls">
+    <div id="movePad" class="touchPad" data-label="MOVE"><span class="touchNub"></span></div>
+    <div id="lookPad" class="touchPad" data-label="LOOK"><span class="touchNub"></span></div>
+    <div id="touchActions">
+      <button id="touchFire" class="touchButton">FIRE</button><button id="touchGrenade" class="touchButton">G</button>
+      <button id="touchAbility" class="touchButton">E</button><button id="touchMedkit" class="touchButton">H</button><button id="touchArmor" class="touchButton">J</button>
+      <button id="touchReload" class="touchButton">R</button><button id="touchCycle" class="touchButton">T</button><button id="touchCrouch" class="touchButton">C</button><button id="touchSprint" class="touchButton">RUN</button>
+    </div>
+  </div>
+</div>
+<div id="overlay"><div class="panel">
+  <h1>IRON <span>FRONT</span></h1><p class="sub">Nopea taktinen areenapeli. Selvitä vihollisaallot, käytä suojia ja pidä ammusvarat hallinnassa.</p>
+  <div id="careerCard">
+    <div class="careerStat"><small>FIELD RANK · <span id="careerRank">1</span></small><b id="careerXP">0 / 1000 XP</b><div id="rankTrack"><div id="rankFill"></div></div></div>
+    <div class="careerStat"><small>LIFETIME ELIMINATIONS</small><b id="careerKills">0</b></div>
+    <div class="careerStat"><small>WAVES CLEARED</small><b id="careerWaves">0</b></div>
+    <div class="careerStat"><small>ELITE TARGETS</small><b id="careerElites">0</b></div>
+  </div>
+  <div class="row">
+    <div><label>KARTTA</label><select id="map"><option value="desert">DESERT OUTPOST</option><option value="hangar">INDUSTRIAL HANGAR</option><option value="night">NIGHT OPERATIONS</option><option value="frost">FROST YARD</option><option value="urban">URBAN DISTRICT</option><option value="citadel">IRON CITADEL</option><option value="forest">FOREST TRAIL</option><option value="mountain">ALPINE RIDGE</option><option value="shipyard">CONTAINER PORT</option><option value="breachpoint">BREACHPOINT COMPLEX</option></select></div>
+    <div><label>VAIKEUSTASO</label><select id="difficulty"><option value="normal">STANDARD</option><option value="hard">VETERAN</option><option value="elite">ELITE</option></select></div>
+    <div><label>ASE</label><select id="weaponSelect"><option value="rifle">ASSAULT RIFLE</option><option value="smg">TACTICAL SMG</option><option value="dmr">PRECISION RIFLE</option><option value="shotgun">BREACH SHOTGUN</option><option value="burst">BURST CARBINE</option><option value="lmg">SUPPORT LMG</option><option value="scout">SCOUT DMR</option><option value="raider">RAIDER SMG</option></select></div>
+  </div>
+  <div id="menuExtras">
+    <div><label>CALLSIGN</label><input id="callsign" maxlength="16" value="Operator"></div>
+    <div><label>OPERATOR</label><select id="playerClass"><option value="assault">STRIKER · ASSAULT</option><option value="scout">SPECTRE · RECON</option><option value="heavy">BULWARK · HEAVY</option><option value="medic">MEDIC · SUPPORT</option><option value="engineer">ENGINEER · BUILDER</option><option value="sentinel">SENTINEL · DEFENDER</option><option value="disruptor">DISRUPTOR · CONTROL</option><option value="vanguard">VANGUARD · MOBILITY</option></select></div>
+    <div><label>OPTIC / SIGHT</label><select id="sightMode"><option value="iron">IRON SIGHTS</option><option value="redDot" selected>RED DOT</option><option value="holo">HOLOGRAPHIC</option><option value="2x">2× OPTIC</option><option value="4x">4× OPTIC</option></select></div>
+    <div><label>WEAPON ATTACHMENT</label><select id="attachment"><option value="standard">STANDARD KIT</option><option value="grip">STABILITY GRIP</option><option value="optic">PRECISION OPTIC</option><option value="extended">EXTENDED MAGAZINE</option><option value="suppressor">FIELD SUPPRESSOR</option></select></div>
+    <div><label>MOUSE SENSITIVITY</label><input id="sensitivity" type="number" min="0.5" max="3" step="0.1" value="1"></div>
+    <div><label>FIELD OF VIEW</label><select id="fov"><option value="70">70° · NARROW</option><option value="76" selected>76° · DEFAULT</option><option value="84">84° · WIDE</option><option value="92">92° · EXTRA WIDE</option></select></div>
+    <div><label>WEATHER</label><select id="weather"><option value="clear">CLEAR</option><option value="rain">RAIN</option><option value="snow">SNOWFALL</option><option value="fog">FOG</option></select></div>
+    <div><label>TIME OF DAY</label><select id="timeOfDay"><option value="day">DAY</option><option value="dawn">DAWN</option><option value="dusk">DUSK</option><option value="night">NIGHT</option></select></div>
+    <div><label>WEAPON FINISH</label><select id="weaponSkin"><option value="standard">STANDARD</option><option value="desert">DESERT TAN</option><option value="arctic">ARCTIC</option><option value="tactical">TACTICAL BLACK</option><option value="signal">SIGNAL</option></select></div>
+    <div><label>VISUAL QUALITY</label><select id="quality"><option value="1">PERFORMANCE</option><option value="1.5" selected>BALANCED</option><option value="2">HIGH</option></select></div>
+    <div id="operatorPreview"><div id="operatorBadge">✦</div><div><b id="operatorName">STRIKER · ASSAULT</b><span id="operatorDescription">Balanced operator with a temporary damage boost.</span><small id="operatorPower">[E] OVERDRIVE · DAMAGE BOOST</small></div></div>
+  </div>
+  <div class="row"><button class="primary" id="start">DEPLOY TO ARENA</button></div>
+  <div class="help"><span class="desktopHelp">WASD — liiku · Mouse — tähtää · LMB — ammu · R — lataa · Shift — juokse · C — ryömi · Esc — tauko</span><span class="mobileHelp">Vasen ohjain — liiku · Oikea ohjain — tähtää · FIRE — ammu · E/G/H/J — kyky, kranaatti, lääkintä, panssari</span></div>
+</div></div>
+<div id="pause"><div class="panel"><h1>MISSION <span>PAUSED</span></h1><p class="sub">Tauko pelin katselulta.</p><button class="primary" id="resume">CONTINUE</button><button id="restart" style="margin-top:8px">RESTART</button></div></div>
+<div id="armory"><div class="armoryPanel"><h1 style="font-size:28px">FIELD <span>ARMORY</span></h1><p id="armoryCredits" style="color:#ffc15f;font-size:11px">CREDITS · 0</p><div class="armoryGrid">
+  <div class="upgradeCard"><b>REINFORCED PLATING</b><p>Increase maximum health and restore added capacity.</p><button id="buyHealthUpgrade">BUY · 180 CR</button></div>
+  <div class="upgradeCard"><b>WEAPON TUNING</b><p>Increase weapon damage by 12% for this run.</p><button id="buyDamageUpgrade">BUY · 240 CR</button></div>
+  <div class="upgradeCard"><b>FAST HANDS</b><p>Reduce reload time by 15%.</p><button id="buyReloadUpgrade">BUY · 200 CR</button></div>
+</div><div class="row"><button id="closeArmory" class="primary">RETURN [B]</button></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');$('game').appendChild(canvas);
+let active=false,paused=false,pauseStartedAt=0,health=100,kills=0,wave=1,waveEliminations=0,stamina=100,ammag=30,reserve=120,reloading=false,mouseHeld=false,lastShot=0,pointerLockPending=false,gameOverUnlock=false;
+let keys={},angle=0,pitch=0,player={x:10,z:10},enemies=[],pickups=[],waveTimer=0,mapMode='desert',difficulty='normal';
+let weaponType='rifle',crouched=false,lastTime=0,damageFlash=0,reloadStart=0,reloadDuration=1250,fovSetting=Math.PI/3;
+let muzzleFlash=0,weaponBob=0,recoil=0,burstShotsRemaining=0,burstNextAt=0,cameraShake=0,qualitySetting=1.5,weatherParticles=[];
+let aiming=false,killStreak=0,streakTimer=0,audioCtx=null;
+let waveEvent='STANDARD',profile={kills:0,waves:0,elites:0,bestStreak:0,xp:0,rank:1};try{profile={...profile,...JSON.parse(localStorage.getItem('iron_front_profile_v52')||'{}')}}catch{}
+profile.xp=Math.max(0,Number(profile.xp)||0);profile.rank=Math.floor(profile.xp/1000)+1;
+let tracers=[],impactFX=[],explosionFX=[];
+let playerClass='assault',sensitivity=1;
+let armor=0,credits=0,medkits=2,armorKits=2,grenades=3,grenadeType='frag';
+let armoryOpen=false,classAbilityCooldown=0,classAbilityTimer=0,runDamage=0,runReload=0,maxHealth=100,healthUpgradeCount=0;
+let grenadesActive=[],grenadeTypeList=['FRAG','SMOKE','EMP'];
+let barrierTimer=0,barrierAnchor=null,callSign='OPERATOR',runXP=0,bountyTarget=null;
+const settingIds=['map','difficulty','weaponSelect','callsign','playerClass','sightMode','attachment','sensitivity','fov','weather','timeOfDay','weaponSkin','quality'];
+function saveSettings(){
+  const settings=Object.fromEntries(settingIds.map(id=>[id,$(id).value]));
+  try{localStorage.setItem('iron_front_settings_v1',JSON.stringify(settings))}catch{}
+}
+function loadSettings(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('iron_front_settings_v1')||'{}');
+    for(const id of settingIds){
+      const el=$(id),value=saved[id];if(value===undefined)continue;
+      if(el.tagName==='SELECT'&&![...el.options].some(option=>option.value===String(value)))continue;
+      el.value=String(value);
+    }
+  }catch{}
+}
+function magazineCapacity(){return Math.round(gunData[weaponType].mag*($('attachment')?.value==='extended'?1.3:1))}
+const gunData={rifle:{name:'ASSAULT RIFLE',mag:30,reserve:120,damage:38,rate:105,spread:.025},smg:{name:'TACTICAL SMG',mag:42,reserve:168,damage:22,rate:70,spread:.045},dmr:{name:'PRECISION RIFLE',mag:12,reserve:48,damage:92,rate:310,spread:.008}};
+Object.assign(gunData,{
+ shotgun:{name:'BREACH SHOTGUN',mag:6,reserve:36,damage:78,rate:720,spread:.09},
+ burst:{name:'BURST CARBINE',mag:27,reserve:108,damage:25,rate:105,spread:.018},
+ lmg:{name:'SUPPORT LMG',mag:60,reserve:240,damage:23,rate:92,spread:.04},
+ scout:{name:'SCOUT DMR',mag:12,reserve:60,damage:68,rate:310,spread:.012},
+ raider:{name:'RAIDER SMG',mag:36,reserve:144,damage:23,rate:76,spread:.05}
+});
+const operatorProfiles={
+ assault:{name:'STRIKER · ASSAULT',icon:'✦',desc:'Tasapainoinen operaattori. Sopii tavalliseen etenemiseen ja tarkkoihin osumiin.',power:'[E] OVERDRIVE · DAMAGE BOOST'},
+ scout:{name:'SPECTRE · RECON',icon:'⌖',desc:'Nopea tiedustelija, jolla on muita parempi liikkumisnopeus ja karttatieto.',power:'[E] RECON PING · MARK HOSTILES'},
+ heavy:{name:'BULWARK · HEAVY',icon:'⬟',desc:'Kestävä puolustaja, jolla on enemmän kestävyyttä ja aloitussuoja.',power:'[E] FORTIFY · RESTORE ARMOR'},
+ medic:{name:'MEDIC · SUPPORT',icon:'✚',desc:'Tukihahmo, joka voi palauttaa omaa kestävyyttään.',power:'[E] FIELD TREATMENT · RESTORE HEALTH'},
+ engineer:{name:'ENGINEER · BUILDER',icon:'⚙',desc:'Kenttäinsinööri, joka pystyttää hetkellisen suojan.',power:'[E] FIELD BARRIER · 12 SECOND COVER'},
+ sentinel:{name:'SENTINEL · DEFENDER',icon:'◈',desc:'Puolustava operaattori, jonka energiakenttä vaimentaa vahinkoa.',power:'[E] ENERGY SHELL · DAMAGE REDUCTION'},
+ disruptor:{name:'DISRUPTOR · CONTROL',icon:'⌁',desc:'Häirintäoperaattori, jonka pulssi hidastaa vihollisia.',power:'[E] EMP WAVE · SLOW HOSTILES'},
+ vanguard:{name:'VANGUARD · MOBILITY',icon:'➤',desc:'Liikkuva hyökkääjä, joka saa lyhyen nopeusryntäyksen.',power:'[E] BLINK DRIVE · SPEED BOOST'}
+};
+const world=[
+"1111111111111111111111",
+"1000000000000000000001",
+"1000010000001000000001",
+"1000010000001000000001",
+"1000000000000000000001",
+"1000000111100000010001",
+"1000000100100000010001",
+"1000000100100000000001",
+"1000000000000000000001",
+"1000110000000011100001",
+"1000110000000011100001",
+"1000000000000000000001",
+"1000000000000000000001",
+"1000001110000110000001",
+"1000001000000110000001",
+"1000001000000000000001",
+"1000000000000000000001",
+"1000010000000001000001",
+"1000010000000001000001",
+"1000010000000001000001",
+"1000000000000000000001",
+"1111111111111111111111"
+];
+const mapFeatures={
+  hangar:[[3,3,2,2],[16,3,2,2],[3,15,2,2],[16,15,2,2]],
+  night:[[2,8,2,1],[18,8,2,1],[2,13,2,1],[18,13,2,1]],
+  frost:[[2,5,3,1],[17,5,3,1],[2,11,3,1],[17,11,3,1]],
+  urban:[[2,2,2,2],[17,2,2,2],[2,14,2,2],[17,14,2,2]],
+  citadel:[[9,3,2,2],[9,8,2,2],[9,13,2,2],[4,10,2,2],[15,10,2,2]],
+  forest:[[3,4,1,1],[17,4,1,1],[3,12,1,1],[17,12,1,1],[8,16,1,1],[13,3,1,1]],
+  mountain:[[3,6,5,1],[14,6,5,1],[3,12,5,1],[14,12,5,1]],
+  shipyard:[[2,4,5,1],[14,4,5,1],[2,12,5,1],[14,12,5,1]],
+  breachpoint:[[2,4,1,5],[18,4,1,5],[2,13,1,5],[18,13,1,5]]
+};
+function buildMapGrid(){
+  const features=mapFeatures[mapMode]||[];
+  return world.map((row,z)=>Array.from(row,(cell,x)=>cell==='1'||features.some(([fx,fz,fw,fh])=>x>=fx&&x<fx+fw&&z>=fz&&z<fz+fh)));
+}
+let activeWorld=buildMapGrid();
+function resize(){canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'}
+addEventListener('resize',resize);resize();
+function blocked(x,z){
+  const mx=Math.floor(x),mz=Math.floor(z);
+  return mx<0||mz<0||mz>=activeWorld.length||mx>=activeWorld[0].length||activeWorld[mz][mx];
+}
+function spawnWave(){
+  enemies=[];pickups=[];bountyTarget=null;
+  const events=['STANDARD OPERATION','ARMOR RESPONSE','SUPPLY SURGE','RAPID DEPLOYMENT','DOUBLE XP','BOUNTY CONTRACT','LOW VISIBILITY','ELITE PATROL'];
+  waveEvent=events[(wave-1)%events.length];
+  const patrol=waveEvent==='ELITE PATROL'&&!eliteWave,count=Math.min(18,4+wave*2)+(patrol?1:0);
+  for(let i=0;i<count;i++){
+    let x,z,n=0;do{x=1.5+Math.random()*19;z=1.5+Math.random()*19;n++}while((Math.hypot(x-player.x,z-player.z)<9||blocked(x,z)||enemies.some(other=>Math.hypot(x-other.x,z-other.z)<1.8))&&n<100);
+    const elite=(wave%5===0&&i===0)||(patrol&&i===count-1);
+    const role=elite?'guardian':wave>=3&&i%7===4?'heavy':wave>=2&&i%6===3?'scout':wave>=6&&i%9===5?'medic':'rifle';
+    const hp=(elite?260:role==='heavy'?82:role==='scout'?38:role==='medic'?64:50)*(difficulty==='elite'?1.35:difficulty==='hard'?1.15:1);
+    enemies.push({x,z,hp,maxHp:hp,armor:waveEvent==='ARMOR RESPONSE'?24:0,elite,role,hit:0,fire:.9+Math.random()*2.2,phase:Math.random()*6,revealed:0});
+  }
+  if(waveEvent==='BOUNTY CONTRACT'){bountyTarget=enemies[Math.floor(Math.random()*enemies.length)];if(bountyTarget)bountyTarget.bounty=true}
+  waveEliminations=0;$('objectiveKilled').textContent='0';$('wave').textContent=wave;$('round').textContent=`ARENA · WAVE ${wave}`;$('status').textContent=eliteWave?'ELITE WAVE · '+waveEvent:waveEvent;$('objectiveCount').textContent=count;
+  if(waveEvent==='SUPPLY SURGE'||waveEvent==='BOUNTY CONTRACT'){pickups.push({x:10,z:12,age:0},{x:13,z:16,age:0})}
+}
+function initAudio(){
+  try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}
+}
+function sfx(kind){
+  if(!audioCtx)return;
+  try{
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),now=audioCtx.currentTime;
+    const config={shot:[72,.055,'sawtooth'],hit:[620,.025,'triangle'],head:[980,.07,'triangle'],kill:[760,.09,'sine'],reload:[260,.07,'triangle'],explosion:[52,.22,'sawtooth'],emp:[190,.18,'sine'],ui:[520,.04,'sine']}[kind]||[420,.04,'sine'];
+    osc.type=config[2];osc.frequency.setValueAtTime(config[0],now);osc.frequency.exponentialRampToValueAtTime(Math.max(35,config[0]*.55),now+config[1]);
+    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(kind==='shot'?.09:.055,now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+config[1]);
+    osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+config[1]+.01);
+  }catch(e){}
+}
+let eliteWave=false;
+function updateAmmo(){const el=$('ammo');el.textContent=`${ammag} / ${reserve}`;el.className=ammag===0?'empty':ammag<=magazineCapacity()*.2?'low':''}
+function feed(text){const el=$('feed');el.textContent=text;clearTimeout(feed.timer);feed.timer=setTimeout(()=>el.textContent='',900)}
+function persistProfile(){try{localStorage.setItem('iron_front_profile_v52',JSON.stringify(profile))}catch{}}
+function updateCareerCard(){
+  const progress=(Number(profile.xp)||0)%1000;
+  $('careerRank').textContent=profile.rank||1;$('careerXP').textContent=`${progress} / 1000 XP`;
+  $('rankFill').style.width=`${progress/10}%`;$('careerKills').textContent=profile.kills||0;
+  $('careerWaves').textContent=profile.waves||0;$('careerElites').textContent=profile.elites||0;
+}
+function awardExperience(amount){
+  const earned=amount*(waveEvent==='DOUBLE XP'?2:1);runXP+=earned;profile.xp=(Number(profile.xp)||0)+earned;
+  const nextRank=Math.floor(profile.xp/1000)+1;if(nextRank>profile.rank){profile.rank=nextRank;$('toast').textContent=`FIELD RANK UP · ${profile.rank}`;clearTimeout($('toast').hideTimer);$('toast').hideTimer=setTimeout(()=>$('toast').textContent='',1500)}
+  $('xpCount').textContent=`${runXP} XP`;persistProfile();updateCareerCard();
+}
+function damageEnemy(target,damage,head=false){
+  if(!enemies.includes(target))return;
+  let remaining=damage;
+  if(target.armor>0){const absorbed=Math.min(target.armor,remaining);target.armor-=absorbed;remaining-=absorbed}
+  target.hp-=remaining;target.hit=.18;
+  if(target.hp<=0)eliminateEnemy(target,head);
+}
+function eliminateEnemy(target,head=false){
+  const index=enemies.indexOf(target);if(index<0)return;
+  enemies.splice(index,1);kills++;killStreak++;streakTimer=3;profile.kills++;profile.bestStreak=Math.max(profile.bestStreak,killStreak);
+  if(target.role==='guardian')profile.elites++;
+  persistProfile();$('kills').textContent=kills;credits+=target.elite?100:35;if(target.bounty)credits+=250;sfx('kill');awardExperience(target.elite?300:target.bounty?225:100);
+  if(killStreak===3||killStreak%5===0){
+    const hud=$('streakHud');$('streakTitle').textContent=`${killStreak} · ${killStreak>=5?'KILL STREAK':'TRIPLE ELIMINATION'}`;
+    $('streakSub').textContent='FIELD MOMENTUM · BONUS CREDITS';hud.classList.add('show');
+    clearTimeout(hud.hideTimer);hud.hideTimer=setTimeout(()=>hud.classList.remove('show'),1300);credits+=killStreak*10;
+  }
+  feed(target.bounty?'BOUNTY TARGET ELIMINATED · +250 CR':head?'PRECISION ELIMINATION':target.elite?'ELITE TARGET DOWN':'HOSTILE ELIMINATED');
+  waveEliminations++;$('objectiveKilled').textContent=waveEliminations;$('objectiveCount').textContent=Math.max(0,Number($('objectiveCount').textContent)-1);
+  if(Math.random()<.38)pickups.push({x:target.x,z:target.z,age:0});
+  if(!enemies.length&&waveTimer<=0){
+    wave++;eliteWave=wave%5===0;waveTimer=1.1;profile.waves++;persistProfile();credits+=90;awardExperience(180);
+    feed('WAVE CLEARED · NEXT WAVE INBOUND');
+  }
+}
+function reload(){
+  if(!active||paused||armoryOpen||reloading||ammag>=magazineCapacity()||reserve<=0)return;
+  reloading=true;reloadStart=performance.now();reloadDuration=(weaponType==='dmr'?1450:weaponType==='smg'?1050:1250)*(1-runReload*.15);$('reload').style.display='block';$('ammo').textContent='RELOADING';sfx('reload');
+}
+function smokeBlocksLine(x1,z1,x2,z2){
+  const vx=x2-x1,vz=z2-z1,length2=vx*vx+vz*vz;
+  for(const cloud of grenadesActive){
+    if(cloud.smokeLife===undefined)continue;
+    const t=Math.max(0,Math.min(1,((cloud.x-x1)*vx+(cloud.z-z1)*vz)/(length2||1)));
+    const dx=x1+vx*t-cloud.x,dz=z1+vz*t-cloud.z;
+    if(dx*dx+dz*dz<cloud.radius*cloud.radius)return true;
+  }
+  return false;
+}
+function shoot(){
+  const now=performance.now(),burstFollowup=weaponType==='burst'&&burstShotsRemaining>0;
+  if(!active||paused||reloading||health<=0||(weaponType==='burst'?now<burstNextAt:now-lastShot<gunData[weaponType].rate))return;
+  lastShot=now;const g=gunData[weaponType];if(ammag<=0){burstShotsRemaining=0;reload();return}ammag--;muzzleFlash=.07;recoil=Math.min(.12,recoil+(weaponType==='shotgun'?.038:weaponType==='dmr'?.028:.014));sfx('shot');tracers.push({life:.11,head:false});updateAmmo();
+  if(weaponType==='burst'){
+    burstShotsRemaining=burstFollowup?burstShotsRemaining-1:mouseHeld?2:0;
+    burstNextAt=now+(burstShotsRemaining>0?72:420);
+  }else burstShotsRemaining=0;
+  let target=null,best=Infinity,targets=[];
+  const attachment=$('attachment')?.value||'standard',sight=$('sightMode')?.value||'redDot';
+  const spreadScale=(attachment==='grip'?.78:attachment==='optic'?.9:1)*(sight==='iron'?1:sight==='redDot'?.92:sight==='holo'?.88:sight==='2x'?.82:.76)*(1+recoil*5);
+  const detectionRange=attachment==='suppressor'?7.5:11;
+  for(const e of enemies){
+    const dx=e.x-player.x,dz=e.z-player.z,dist=Math.hypot(dx,dz);let da=Math.atan2(dz,dx)-angle;da=Math.atan2(Math.sin(da),Math.cos(da));
+    const adsScale=aiming?.45:1;
+    if(Math.abs(da)<g.spread*spreadScale*adsScale+(.18/Math.max(1,dist))&&
+       dist<(weaponType==='shotgun'?12:28)&&!smokeBlocksLine(player.x,player.z,e.x,e.z)){
+      const los=rayHit(player.x,player.z,Math.atan2(dz,dx),dist).dist;
+      if(los>=dist-.25){targets.push({enemy:e,dist});if(dist<best){target=e;best=dist}}
+    }
+  }
+  if(target){
+    const hitTargets=weaponType==='shotgun'?targets.filter(hit=>hit.dist<12):[{enemy:target,dist:best}];
+    let headshot=false;
+    for(let i=0;i<hitTargets.length;i++){
+      const hit=hitTargets[i],head=Math.random()<.12;const falloff=weaponType==='shotgun'?Math.max(.22,1-hit.dist/14):1;
+      const damage=g.damage*falloff*(1+runDamage*.12)*(classAbilityTimer>0&&playerClass==='assault'?1.32:1)*(head?1.8:1);
+      if(attachment!=='suppressor'||hit.dist<=detectionRange)hit.enemy.alerted=2;
+      damageEnemy(hit.enemy,damage,head);if(hit.enemy===target)headshot=head;
+    }
+    sfx(headshot?'head':'hit');impactFX.push({life:.22,x:innerWidth*.5,y:innerHeight*.5,color:headshot?'#ffe29a':'#ffc15f'});
+    tracers.forEach(t=>t.head=headshot);$('hit').style.opacity=1;$('hit').textContent=headshot?'HEADSHOT':'✕';setTimeout(()=>$('hit').style.opacity=0,90);
+  }
+}
+function rayHit(x,z,a,max=30){
+  const dx=Math.cos(a),dz=Math.sin(a);let dist=0;for(let i=0;i<max*20;i++){dist=i/20;const mx=x+dx*dist,mz=z+dz*dist;if(blocked(mx,mz))return{dist,mx,mz}}return{dist:max,mx:x+dx*max,mz:z+dz*max}
+}
+function start(){
+  initAudio();
+  fovSetting=(Number($('fov')?.value)||76)*Math.PI/180;
+  qualitySetting=Number($('quality')?.value)||1.5;
+  active=true;paused=false;pauseStartedAt=0;health=100;kills=0;wave=1;waveEliminations=0;stamina=100;player={x:10,z:18};angle=-Math.PI/2;pitch=0;crouched=false;keys={};mouseHeld=false;aiming=false;reloading=false;lastShot=0;
+  tracers=[];impactFX=[];explosionFX=[];grenadesActive=[];pickups=[];killStreak=0;streakTimer=0;damageFlash=0;muzzleFlash=0;recoil=0;cameraShake=0;burstShotsRemaining=0;waveTimer=0;$('damage').style.opacity=0;
+  mapMode=$('map').value;activeWorld=buildMapGrid();difficulty=$('difficulty').value;weaponType=$('weaponSelect').value;playerClass=$('playerClass').value;sensitivity=Math.max(.5,Math.min(3,Number($('sensitivity').value)||1));callSign=$('callsign').value.trim().slice(0,16)||'OPERATOR';$('callsign').value=callSign;saveSettings();maxHealth=playerClass==='heavy'?145:playerClass==='medic'?120:playerClass==='sentinel'?135:playerClass==='scout'?90:110;health=maxHealth;armor=playerClass==='heavy'?25:0;credits=0;runXP=0;healthUpgradeCount=0;medkits=2;armorKits=2;grenades=3;grenadeType='FRAG';armoryOpen=false;runDamage=0;runReload=0;classAbilityCooldown=0;classAbilityTimer=0;barrierTimer=0;barrierAnchor=null;bountyTarget=null;const g=gunData[weaponType];ammag=magazineCapacity();reserve=g.reserve;eliteWave=false;
+  $('overlay').querySelector('h1').innerHTML='IRON <span>FRONT</span>';$('overlay').querySelector('.sub').textContent='Nopea taktinen areenapeli. Selvitä vihollisaallot, käytä suojia ja pidä ammusvarat hallinnassa.';$('start').textContent='DEPLOY TO ARENA';
+  $('health').textContent=health;$('kills').textContent=0;$('wave').textContent=wave;$('xpCount').textContent='0 XP';$('armorValue').textContent=Math.round(armor);$('medkitCount').textContent=medkits;$('armorCount').textContent=armorKits;$('grenadeCount').textContent=grenades;$('grenadeType').textContent=grenadeType;$('abilityStatus').textContent='READY';$('abilityEffect').textContent='';$('callsignHud').textContent=`OPERATOR · ${callSign.toUpperCase()}`;$('gunname').textContent=gunData[weaponType].name;$('reload').style.display='none';$('reloadFill').style.width='0';updateAimUI();
+  spawnWave();$('overlay').style.display='none';$('pause').style.display='none';$('armory').style.display='none';updateAmmo();syncTouchControls();requestGamePointerLock()
+}
+function move(dt){
+  let fx=Math.cos(angle),fz=Math.sin(angle),rx=-fz,rz=fx,dx=0,dz=0;
+  if(keys.KeyW){dx+=fx;dz+=fz}if(keys.KeyS){dx-=fx;dz-=fz}if(keys.KeyD){dx+=rx;dz+=rz}if(keys.KeyA){dx-=rx;dz-=rz}
+  const moving=dx||dz,sprint=moving&&(keys.ShiftLeft||keys.ShiftRight)&&stamina>1&&!crouched;
+  if(moving){const l=Math.hypot(dx,dz);let speed=(sprint?5.2:crouched?2.2:3.4)*(crouched?.8:1);if(playerClass==='scout')speed*=1.18;if(playerClass==='vanguard'&&classAbilityTimer>0)speed*=1.55;if(playerClass==='heavy')speed*=.82;dx=dx/l*speed*dt;dz=dz/l*speed*dt;if(!blocked(player.x+dx,player.z))player.x+=dx;if(!blocked(player.x,player.z+dz))player.z+=dz}
+  stamina=sprint?Math.max(0,stamina-32*dt):Math.min(100,stamina+24*dt);$('staminaFill').style.width=`${stamina}%`
+}
+function updateAimUI(){
+  const scoped=aiming&&['2x','4x'].includes($('sightMode').value);
+  $('scopeOverlay').classList.toggle('show',scoped);$('scopeOverlay').classList.toggle('large',$('sightMode').value==='4x');
+  $('cross').style.opacity=aiming?'0.2':'1';
+}
+function isTouchLayout(){return innerWidth<=680||matchMedia('(pointer:coarse)').matches}
+function syncTouchControls(){$('touchControls').classList.toggle('active',active&&isTouchLayout())}
+function requestGamePointerLock(){
+  if(isTouchLayout()||document.pointerLockElement||pointerLockPending)return;
+  pointerLockPending=true;
+  const request=canvas.requestPointerLock?.();
+  if(request&&typeof request.catch==='function')request.catch(()=>{pointerLockPending=false;feed('CLICK TO CAPTURE POINTER')});
+}
+function pauseGame(){
+  if(paused)return;
+  paused=true;pauseStartedAt=performance.now();mouseHeld=false;keys={};aiming=false;updateAimUI();
+}
+function resumeGame(){
+  if(!paused)return;
+  const pausedFor=performance.now()-pauseStartedAt;if(reloading)reloadStart+=pausedFor;if(burstShotsRemaining>0)burstNextAt+=pausedFor;lastShot+=pausedFor;
+  paused=false;pauseStartedAt=0;
+}
+function bindTouchPad(id,onMove,onRelease){
+  const pad=$(id),nub=pad.querySelector('.touchNub');let pointerId=null;
+  const reset=()=>{pointerId=null;nub.style.left='50%';nub.style.top='50%';onRelease()};
+  pad.addEventListener('pointerdown',e=>{if(!active||paused)return;pointerId=e.pointerId;pad.setPointerCapture(pointerId);onMove(e,pad.getBoundingClientRect());e.preventDefault()});
+  pad.addEventListener('pointermove',e=>{if(e.pointerId===pointerId)onMove(e,pad.getBoundingClientRect())});
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(name,e=>{if(e.pointerId===pointerId)reset()});
+}
+bindTouchPad('movePad',(e,rect)=>{
+  const radius=rect.width*.36;let x=(e.clientX-(rect.left+rect.width/2))/radius,y=(e.clientY-(rect.top+rect.height/2))/radius;
+  const length=Math.hypot(x,y);if(length>1){x/=length;y/=length}
+  const nub=$('movePad').querySelector('.touchNub');nub.style.left=`${50+x*36}%`;nub.style.top=`${50+y*36}%`;
+  keys.KeyW=y<-.22;keys.KeyS=y>.22;keys.KeyA=x<-.22;keys.KeyD=x>.22;
+},()=>{keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false});
+let lookPointer=null;
+bindTouchPad('lookPad',(e,rect)=>{
+  if(lookPointer===null){lookPointer={id:e.pointerId,x:e.clientX,y:e.clientY};return}
+  if(lookPointer.id!==e.pointerId)return;
+  const dx=e.clientX-lookPointer.x,dy=e.clientY-lookPointer.y;lookPointer.x=e.clientX;lookPointer.y=e.clientY;
+  angle-=dx*.006*sensitivity;pitch=Math.max(-150,Math.min(150,pitch+dy*.35*sensitivity));
+  const radius=rect.width*.36;let x=(e.clientX-(rect.left+rect.width/2))/radius,y=(e.clientY-(rect.top+rect.height/2))/radius;
+  const length=Math.hypot(x,y);if(length>1){x/=length;y/=length}
+  const nub=$('lookPad').querySelector('.touchNub');nub.style.left=`${50+x*36}%`;nub.style.top=`${50+y*36}%`;
+},()=>{lookPointer=null});
+function bindTouchAction(id,action,hold=false){
+  const button=$(id);button.addEventListener('pointerdown',e=>{if(!active||paused)return;e.preventDefault();button.setPointerCapture(e.pointerId);if(hold){mouseHeld=true;shoot()}else action()});
+  const release=e=>{if(hold)mouseHeld=false;if(button.hasPointerCapture?.(e.pointerId))button.releasePointerCapture(e.pointerId)};
+  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);
+}
+function bindTouchHoldKey(id,code){
+  const button=$(id);button.addEventListener('pointerdown',e=>{if(!active||paused)return;e.preventDefault();button.setPointerCapture(e.pointerId);keys[code]=true});
+  const release=e=>{keys[code]=false;if(button.hasPointerCapture?.(e.pointerId))button.releasePointerCapture(e.pointerId)};
+  button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);
+}
+function draw(){
+  const w=canvas.width,h=canvas.height,now=performance.now(),shakeX=(Math.random()-.5)*cameraShake,shakeY=(Math.random()-.5)*cameraShake;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,shakeX,shakeY);const cw=innerWidth,ch=innerHeight,crouchOffset=crouched?ch*.035:0;
+  let sky='#9ab0b8',floor='#5f645e';
+  if(mapMode==='night'||$('timeOfDay')?.value==='night'){sky='#07121b';floor='#26343a'}
+  else if($('timeOfDay')?.value==='dawn'){sky='#bd8877';floor='#756653'}
+  else if($('timeOfDay')?.value==='dusk'){sky='#746477';floor='#5e5b54'}
+  if(mapMode==='hangar'){sky=$('timeOfDay')?.value==='night'?'#07121b':'#9aa4a6';floor='#596369'}
+  if(mapMode==='frost'||mapMode==='mountain'||$('weather')?.value==='snow'){sky=$('timeOfDay')?.value==='night'?'#0b1722':'#a7c1cf';floor='#ccd8dc'}
+  if(mapMode==='urban'){floor='#4a5052'}
+  if(mapMode==='forest'){floor='#3f5e43'}
+  if(mapMode==='breachpoint'){floor='#667176'}
+  if($('weather')?.value==='fog'){sky='#9ba5a4';floor='#69716e'}
+  const nightMode=mapMode==='night'||$('timeOfDay')?.value==='night';
+  const skyGrad=ctx.createLinearGradient(0,0,0,ch/2);skyGrad.addColorStop(0,nightMode?'#02070d':sky);skyGrad.addColorStop(1,nightMode?'#152434':$('timeOfDay')?.value==='dusk'?'#8b777a':$('timeOfDay')?.value==='dawn'?'#edd0a4':'#d4e4e7');
+  ctx.fillStyle=skyGrad;ctx.fillRect(0,0,cw,ch/2);
+  const floorGrad=ctx.createLinearGradient(0,ch/2,0,ch);floorGrad.addColorStop(0,mapMode==='breachpoint'? '#6f7c80':'#7f846f');floorGrad.addColorStop(.7,floor);floorGrad.addColorStop(1,'#1a2023');
+  ctx.fillStyle=floorGrad;ctx.fillRect(0,ch/2,cw,ch/2);
+  ctx.globalAlpha=.11;ctx.strokeStyle='#dce7e8';ctx.lineWidth=1;
+  for(let y=Math.floor(ch/2);y<ch;y+=Math.max(12,(y-ch/2)*.055+8)){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cw,y);ctx.stroke()}
+  ctx.globalAlpha=.065;
+  for(let i=-12;i<=12;i++){ctx.beginPath();ctx.moveTo(cw/2,ch/2);ctx.lineTo(cw/2+i*cw/12,ch);ctx.stroke()}
+  ctx.globalAlpha=1;
+  const zoom={iron:.88,redDot:.8,holo:.78,'2x':.64,'4x':.48}[$('sightMode')?.value||'redDot']||.8;
+  const fov=(fovSetting||Math.PI/3)*(aiming?zoom:1);
+  const wallTones={desert:[176,146,101],hangar:[113,132,142],night:[61,86,104],frost:[173,202,214],urban:[125,132,134],citadel:[105,111,118],forest:[94,126,91],mountain:[142,151,154],shipyard:[156,105,73],breachpoint:[115,143,147]};
+  const wallTone=wallTones[mapMode]||wallTones.desert;
+  for(let sx=0;sx<cw;sx+=2){
+    const ca=(sx/cw-.5)*fov,a=angle+ca,hit=rayHit(player.x,player.z,a,28),perp=hit.dist*Math.cos(ca),wallH=Math.min(ch*1.8,ch/(perp+.001)*.85);
+    const shade=Math.max(.31,1-perp*.034),grain=1+Math.sin(hit.mx*17.1+hit.mz*11.7)*.055;
+    ctx.fillStyle=`rgb(${Math.round(wallTone[0]*shade*grain)},${Math.round(wallTone[1]*shade*grain)},${Math.round(wallTone[2]*shade*grain)})`;
+    const y=(ch-wallH)/2+pitch+crouchOffset;ctx.fillRect(sx,y,3,wallH);
+    if(qualitySetting>=1.5){
+      ctx.globalAlpha=.12;ctx.fillStyle=mapMode==='breachpoint'?'#d09a49':'#d8e2dc';
+      const band=Math.max(8,wallH*.22);if(Math.floor(sx/10)%2===0)ctx.fillRect(sx,y,1,wallH);
+      ctx.fillRect(sx,y+wallH*.48,3,Math.max(1,band*.035));ctx.globalAlpha=1;
+    }
+  }
+  const weather=$('weather')?.value||'clear';
+  if(weather==='rain'||weather==='snow'||weather==='fog'){
+    ctx.save();ctx.globalAlpha=weather==='fog'?qualitySetting>=1.5?.14:.08:weather==='rain'?.28:.62;
+    const count=weather==='rain'?qualitySetting>=2?180:120:qualitySetting>=2?90:55;
+    for(let i=0;i<count;i++){
+      const px=(i*97+now*.03*(weather==='rain'?1.8:.15))%cw,py=(i*53+now*.08*(weather==='rain'?6:.4))%ch;
+      if(weather==='snow'){ctx.fillStyle='#edf7f8';ctx.beginPath();ctx.arc(px,py,qualitySetting>=2?1.8:1.2,0,Math.PI*2);ctx.fill()}
+      else if(weather==='rain'){ctx.strokeStyle='#b9d4df';ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-5,py+16);ctx.stroke()}
+      else {ctx.fillStyle='#dce7e6';ctx.beginPath();ctx.arc(px,py,45+((i*31)%40),0,Math.PI*2);ctx.fill()}
+    }ctx.restore();
+  }
+  if(waveEvent==='LOW VISIBILITY'){
+    const haze=ctx.createLinearGradient(0,ch*.38,0,ch*.88);haze.addColorStop(0,'rgba(188,202,198,.22)');haze.addColorStop(1,'rgba(188,202,198,0)');
+    ctx.fillStyle=haze;ctx.fillRect(0,ch*.35,cw,ch*.55);
+  }
+  const sprites=[];
+  for(const e of enemies){const dx=e.x-player.x,dz=e.z-player.z,dist=Math.hypot(dx,dz);let ra=Math.atan2(dz,dx)-angle;ra=Math.atan2(Math.sin(ra),Math.cos(ra));if(Math.abs(ra)<fov*.65&&rayHit(player.x,player.z,Math.atan2(dz,dx),dist).dist>=dist-.25)sprites.push({e,dist,ra})}
+  for(const p of pickups){const dx=p.x-player.x,dz=p.z-player.z,dist=Math.hypot(dx,dz);let ra=Math.atan2(dz,dx)-angle;ra=Math.atan2(Math.sin(ra),Math.cos(ra));if(Math.abs(ra)<fov*.7)sprites.push({pickup:p,dist,ra})}
+  for(const g of grenadesActive){const dx=g.x-player.x,dz=g.z-player.z,dist=Math.hypot(dx,dz);let ra=Math.atan2(dz,dx)-angle;ra=Math.atan2(Math.sin(ra),Math.cos(ra));if(Math.abs(ra)<fov*.7)sprites.push({grenade:g,dist,ra})}
+  for(const fx of explosionFX){const dx=fx.x-player.x,dz=fx.z-player.z,dist=Math.hypot(dx,dz);let ra=Math.atan2(dz,dx)-angle;ra=Math.atan2(Math.sin(ra),Math.cos(ra));if(Math.abs(ra)<fov*.8)sprites.push({explosion:fx,dist,ra})}
+  sprites.sort((a,b)=>b.dist-a.dist);
+  for(const s of sprites){
+    if(s.e){
+      const e=s.e,size=Math.max(18,Math.min(ch*.55,ch/(s.dist*.9)));
+      const sx=cw/2+Math.tan(s.ra)*cw/(2*Math.tan(fov/2));
+      const sy=ch/2+pitch+crouchOffset-size*.18;
+      const phase=now*.004+e.phase;
+      ctx.save();ctx.translate(sx,sy);ctx.rotate(Math.sin(phase)*.018);
+      ctx.fillStyle=e.hit>.08?'#ffd0a0':e.role==='guardian'?'#704842':e.role==='heavy'?'#596269':e.role==='scout'?'#46645f':e.role==='medic'?'#52705f':'#394a50';
+      ctx.fillRect(-size*.22,-size*.55,size*.44,size*.78);
+      ctx.fillStyle=e.role==='guardian'?'#8a6a58':e.role==='medic'?'#b4c7b5':e.role==='scout'?'#77aeb6':'#9b8069';ctx.beginPath();ctx.arc(0,-size*.68,size*.14,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#263940';ctx.fillRect(-size*.21,-size*.73,size*.42,size*.09);
+      ctx.fillStyle='#84b9c3';ctx.fillRect(-size*.13,-size*.69,size*.26,size*.035);
+      ctx.fillStyle='#1a252a';ctx.fillRect(-size*.34,-size*.22,size*.12,size*.38);ctx.fillRect(size*.22,-size*.22,size*.12,size*.38);
+      ctx.fillStyle='#d09a49';ctx.fillRect(-size*.18,-size*.48,size*.36,size*.055);
+      ctx.fillStyle=e.elite?'#a57958':'#59686c';ctx.fillRect(-size*.10,-size*.46,size*.20,size*.24);
+      ctx.fillStyle='#161d20';ctx.fillRect(size*.10,-size*.28,size*.12,size*.42);
+      ctx.fillStyle='#5d6d70';ctx.fillRect(-size*.25,-size*.08,size*.18,size*.08);ctx.fillRect(size*.07,-size*.08,size*.18,size*.08);
+      if(e.role==='medic'){ctx.fillStyle='#dce8df';ctx.fillRect(-size*.24,-size*.50,size*.48,size*.11);ctx.fillStyle='#61a777';ctx.fillRect(-size*.05,-size*.56,size*.10,size*.24)}
+      if(e.revealed>0){ctx.strokeStyle='#6be4ff';ctx.lineWidth=Math.max(1,size*.018);ctx.shadowColor='#65dfff';ctx.shadowBlur=size*.08;ctx.strokeRect(-size*.28,-size*.77,size*.56,size*1.03);ctx.shadowBlur=0}
+      ctx.restore();
+      if(e.bounty){ctx.strokeStyle='#ffcf70';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy-size*.32,size*.33+Math.sin(now*.008)*2,0,Math.PI*2);ctx.stroke()}
+      if(e.armor>0){ctx.fillStyle='#65d8ed';ctx.fillRect(sx-size*.25,sy-size*.68,size*.5*(e.armor/24),3)}
+      ctx.fillStyle='#ffb45b';ctx.fillRect(sx-size*.25,sy-size*.62,size*.5*(e.hp/e.maxHp),4);
+    }else if(s.pickup){
+      const p=s.pickup,size=Math.max(12,Math.min(ch*.18,ch/(s.dist*.8)));
+      const sx=cw/2+Math.tan(s.ra)*cw/(2*Math.tan(fov/2)),sy=ch/2+pitch+crouchOffset-size*.1;
+      ctx.fillStyle='#70e39a';ctx.beginPath();ctx.moveTo(sx,sy-size*.5);ctx.lineTo(sx+size*.35,sy);ctx.lineTo(sx,sy+size*.5);ctx.lineTo(sx-size*.35,sy);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='#c5ffd9';ctx.stroke();
+    }else if(s.grenade){
+      const g=s.grenade,size=Math.max(10,Math.min(ch*.14,ch/(s.dist*.9)));
+      const sx=cw/2+Math.tan(s.ra)*cw/(2*Math.tan(fov/2)),sy=ch/2+pitch+crouchOffset+size*.12;
+      if(g.smokeLife!==undefined){const fade=Math.min(1,g.smokeLife/1.2);for(let p=0;p<7;p++){ctx.fillStyle=`rgba(158,168,166,${.09*fade})`;ctx.beginPath();ctx.arc(sx+Math.sin(now*.001+p*1.7)*size*.36,sy-size*(.8+p*.14),size*(.7+p*.16),0,Math.PI*2);ctx.fill()}}
+      else{ctx.fillStyle=g.type==='EMP'?'#65d8ed':g.type==='SMOKE'?'#9ea8a6':'#b8aa74';ctx.beginPath();ctx.arc(sx,sy,size*.22,0,Math.PI*2);ctx.fill()}
+    }else if(s.explosion){
+      const fx=s.explosion,size=Math.max(18,Math.min(ch*.34,ch/(s.dist*.8))),progress=1-fx.life/fx.maxLife,radius=size*(.3+progress*1.7);
+      const sx=cw/2+Math.tan(s.ra)*cw/(2*Math.tan(fov/2)),sy=ch/2+pitch+size*.18;
+      ctx.save();ctx.globalAlpha=Math.max(0,fx.life/fx.maxLife);const color=fx.type==='EMP'?'#64dcff':'#ffb34e';
+      const glow=ctx.createRadialGradient(sx,sy,1,sx,sy,radius);glow.addColorStop(0,fx.type==='EMP'?'rgba(130,236,255,.62)':'rgba(255,232,158,.74)');glow.addColorStop(.36,fx.type==='EMP'?'rgba(42,183,224,.28)':'rgba(255,108,42,.35)');glow.addColorStop(1,'rgba(255,90,35,0)');
+      ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy,radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,radius*.72,0,Math.PI*2);ctx.stroke();ctx.restore();
+    }
+  }
+  const walking=keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD;
+  weaponBob=Math.sin(now*.012)*(walking?.017:.006);
+  const gunW=Math.min(290,cw*.22),gunH=Math.min(150,ch*.22),gx=cw*.68+weaponBob*cw,gy=ch*.82+crouchOffset;
+  const weaponPalette={
+    standard:{body:'#29343a',barrel:'#546167',grip:'#7f4f3a',stock:'#3f5360',optic:'#9fb6bc'},
+    desert:{body:'#a98a5d',barrel:'#75664d',grip:'#72543a',stock:'#84714f',optic:'#d8c394'},
+    arctic:{body:'#9eacb4',barrel:'#d5e0e5',grip:'#35414a',stock:'#71838e',optic:'#93ecff'},
+    tactical:{body:'#161d22',barrel:'#343c42',grip:'#292528',stock:'#242e34',optic:'#7c99a5'},
+    signal:{body:'#dd7048',barrel:'#424f55',grip:'#5c3732',stock:'#e5a84e',optic:'#ffe18a'}
+  }[$('weaponSkin')?.value||'standard'];
+  ctx.save();ctx.translate(gx,gy);ctx.rotate(muzzleFlash>0?.015:-.01);ctx.globalAlpha=.96;
+  ctx.fillStyle=weaponPalette.body;ctx.fillRect(-gunW*.18,-gunH*.12,gunW*.42,gunH*.26);
+  ctx.fillStyle='#12191d';ctx.fillRect(-gunW*.12,-gunH*.18,gunW*.35,gunH*.10);
+  ctx.fillStyle=weaponPalette.barrel;ctx.fillRect(gunW*.20,-gunH*.08,gunW*($('attachment')?.value==='suppressor'?.73:.62),gunH*.09);
+  ctx.fillStyle='#1e272b';ctx.fillRect(gunW*($('attachment')?.value==='suppressor'?.93:.68),-gunH*.05,gunW*($('attachment')?.value==='suppressor'?.07:.18),gunH*.04);
+  ctx.fillStyle=weaponPalette.grip;ctx.fillRect(-gunW*.04,gunH*.10,gunW*.13,gunH*.42);
+  ctx.fillStyle=$('attachment')?.value==='extended'?'#3e4d54':'#1a2124';ctx.fillRect(-gunW*.09,gunH*.36,gunW*.22,gunH*.18);
+  ctx.fillStyle=$('sightMode')?.value==='holo'?'#72c5da':weaponPalette.optic;ctx.fillRect(-gunW*.02,-gunH*.30,gunW*.22,gunH*.12);
+  ctx.strokeStyle='#0b1114';ctx.lineWidth=3;ctx.strokeRect(-gunW*.02,-gunH*.30,gunW*.22,gunH*.12);
+  ctx.fillStyle=weaponPalette.stock;ctx.fillRect(-gunW*.28,-gunH*.12,gunW*.14,gunH*.42);
+  ctx.fillStyle='#171e21';ctx.beginPath();ctx.arc(-gunW*.24,gunH*.20,gunH*.10,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#4a3e35';ctx.beginPath();ctx.arc(-gunW*.22,gunH*.20,gunH*.12,0,Math.PI*2);ctx.fill();
+  if(muzzleFlash>0){ctx.fillStyle='rgba(255,191,92,.85)';ctx.beginPath();ctx.moveTo(gunW*.88,-gunH*.04);ctx.lineTo(gunW*1.12,-gunH*.20);ctx.lineTo(gunW*1.06,gunH*.02);ctx.lineTo(gunW*1.18,gunH*.12);ctx.lineTo(gunW*.86,gunH*.04);ctx.closePath();ctx.fill()}
+  ctx.restore();
+  for(const t of tracers){ctx.save();ctx.globalAlpha=Math.max(0,t.life/.11);ctx.strokeStyle=t.head?'#ffe29a':'#ffc15f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cw*.68,ch*.72);ctx.lineTo(cw*.5,ch*.5);ctx.stroke();ctx.restore()}
+  for(const f of impactFX){ctx.save();ctx.globalAlpha=Math.max(0,f.life/.22);ctx.strokeStyle=f.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,18*(1-f.life/.22)+4,0,Math.PI*2);ctx.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.beginPath();ctx.moveTo(f.x+Math.cos(a)*8,f.y+Math.sin(a)*8);ctx.lineTo(f.x+Math.cos(a)*20,f.y+Math.sin(a)*20);ctx.stroke()}ctx.restore()}
+  const mc=$('minimap'),mx=mc?.getContext('2d');if(mx){mx.clearRect(0,0,170,170);mx.save();mx.beginPath();mx.arc(85,85,83,0,Math.PI*2);mx.clip();mx.fillStyle='#081722';mx.fillRect(0,0,170,170);const scale=7.6,ox=85-player.x*scale,oz=85-player.z*scale;
+    mx.fillStyle='#263d48';for(let z=0;z<world.length;z++)for(let x=0;x<world[z].length;x++)if(blocked(x+.5,z+.5))mx.fillRect(ox+x*scale,oz+z*scale,scale,scale);
+    mx.fillStyle='#70e39a';for(const p of pickups)mx.fillRect(ox+p.x*scale-2,oz+p.z*scale-2,4,4);
+    for(const e of enemies){mx.fillStyle=e.revealed>0?'#68e4ff':e.bounty?'#ffc15f':e.elite?'#ff8b67':'#ff7168';mx.beginPath();mx.arc(ox+e.x*scale,oz+e.z*scale,e.elite?4:3,0,Math.PI*2);mx.fill();if(e.revealed>0){mx.strokeStyle='#68e4ff';mx.lineWidth=1.5;mx.beginPath();mx.arc(ox+e.x*scale,oz+e.z*scale,6+Math.sin(now*.012)*1.5,0,Math.PI*2);mx.stroke()}}
+    if(barrierTimer>0&&barrierAnchor){mx.beginPath();mx.arc(ox+barrierAnchor.x*scale,oz+barrierAnchor.z*scale,3.2*scale,0,Math.PI*2);mx.strokeStyle='#57ddec';mx.lineWidth=1.5;mx.stroke()}
+    mx.save();mx.translate(85,85);mx.rotate(-angle);mx.fillStyle='#75dcff';mx.beginPath();mx.moveTo(0,-8);mx.lineTo(6,7);mx.lineTo(0,4);mx.lineTo(-6,7);mx.closePath();mx.fill();mx.restore();mx.restore();mx.beginPath();mx.arc(85,85,83,0,Math.PI*2);mx.strokeStyle='#91b5c9';mx.lineWidth=2;mx.stroke()}
+}
+function animate(time=0){
+  requestAnimationFrame(animate);const dt=Math.min(.04,(time-lastTime)/1000||0);lastTime=time;
+  if(active&&!paused){move(dt);if(mouseHeld||burstShotsRemaining>0)shoot();
+    for(let i=tracers.length-1;i>=0;i--){tracers[i].life-=dt;if(tracers[i].life<=0)tracers.splice(i,1)}
+    for(let i=impactFX.length-1;i>=0;i--){impactFX[i].life-=dt;if(impactFX[i].life<=0)impactFX.splice(i,1)}
+    if(streakTimer>0){streakTimer-=dt;if(streakTimer<=0)killStreak=0}
+    if($('armorValue'))$('armorValue').textContent=Math.round(armor);
+    if($('creditCount'))$('creditCount').textContent=`${credits} CR`;
+    if($('careerHud'))$('careerHud').textContent=`CAREER · RANK ${profile.rank||1} · ${profile.kills||0} ELIMINATIONS · BEST STREAK ${profile.bestStreak||0}`;
+    const guardian=enemies.find(e=>e.role==='guardian');
+    if(guardian){$('bossHud').style.display='block';$('bossName').textContent=`ELITE GUARDIAN · ${Math.max(0,Math.ceil(guardian.hp))} HP`;$('bossFill').style.width=`${Math.max(0,guardian.hp/guardian.maxHp*100)}%`}else $('bossHud').style.display='none';
+    if(classAbilityCooldown>0){classAbilityCooldown=Math.max(0,classAbilityCooldown-dt);$('abilityStatus').textContent=`COOLDOWN ${classAbilityCooldown.toFixed(1)}S`;if(classAbilityCooldown===0)$('abilityStatus').textContent='READY'}
+    if(classAbilityTimer>0)classAbilityTimer=Math.max(0,classAbilityTimer-dt);
+    if(classAbilityTimer>0&&['assault','scout','engineer','sentinel','disruptor','vanguard'].includes(playerClass)){
+      const effectName={assault:'OVERDRIVE',scout:'RECON PING',engineer:'FIELD BARRIER',sentinel:'ENERGY SHELL',disruptor:'EMP SLOW',vanguard:'BLINK DRIVE'}[playerClass];
+      $('abilityEffect').textContent=`${effectName} · ${classAbilityTimer.toFixed(1)}S`;
+    }else if(barrierTimer<=0)$('abilityEffect').textContent='';
+    if(barrierTimer>0){barrierTimer=Math.max(0,barrierTimer-dt);$('abilityEffect').textContent=`FIELD BARRIER · ${barrierTimer.toFixed(1)}S`;if(barrierTimer===0){barrierAnchor=null;$('abilityEffect').textContent=''}}
+    if(waveTimer>0){waveTimer-=dt;if(waveTimer<=0)spawnWave()}
+    for(const e of [...enemies]){
+      e.hit=Math.max(0,e.hit-dt);e.fire-=dt;e.revealed=Math.max(0,(e.revealed||0)-dt);e.alerted=Math.max(0,(e.alerted||0)-dt);e.slowed=Math.max(0,(e.slowed||0)-dt);
+      const dx=player.x-e.x,dz=player.z-e.z,dist=Math.hypot(dx,dz);
+      if(e.role==='medic'&&Math.random()<dt*.8){const ally=enemies.find(a=>a!==e&&a.hp<a.maxHp&&Math.hypot(a.x-e.x,a.z-e.z)<7);if(ally)ally.hp=Math.min(ally.maxHp,ally.hp+5)}
+      if(dist>5){let speed=e.role==='heavy'?.9:e.role==='scout'?2.5:e.role==='medic'?1.35:e.role==='guardian'?1.05:1.8;if(e.slowed>0)speed*=.55;if(waveEvent==='RAPID DEPLOYMENT')speed*=1.22;const nx=e.x+dx/dist*speed*dt,nz=e.z+dz/dist*speed*dt;if(!blocked(nx,e.z))e.x=nx;if(!blocked(e.x,nz))e.z=nz}
+      const awareness=$('attachment')?.value==='suppressor'&&e.alerted<=0?7.5:difficulty==='elite'?11:difficulty==='hard'?10:9;
+      if(dist<awareness&&e.fire<=0){
+        e.fire=difficulty==='elite'?1.85:difficulty==='hard'?2.5:3.4;
+        const los=rayHit(e.x,e.z,Math.atan2(player.z-e.z,player.x-e.x),dist),hitChance=difficulty==='elite'?.86:difficulty==='hard'?.73:.6;if(los.dist>=dist-.3&&!smokeBlocksLine(e.x,e.z,player.x,player.z)&&Math.random()<hitChance){killStreak=0;let incoming=e.role==='guardian'?8:e.role==='heavy'?6:e.role==='medic'?4:e.role==='scout'?3:(difficulty==='elite'?10:difficulty==='hard'?7:3.5);incoming*=waveEvent==='ARMOR RESPONSE'?1.25:1;if(crouched)incoming*=.78;if(classAbilityTimer>0&&playerClass==='sentinel')incoming*=.28;if(barrierTimer>0&&barrierAnchor&&Math.hypot(player.x-barrierAnchor.x,player.z-barrierAnchor.z)<3.2)incoming*=.45;if(armor>0){const absorbed=Math.min(armor,incoming);armor-=absorbed;incoming-=absorbed;}health-=incoming;health=Math.max(0,health);$('health').textContent=Math.round(health);damageFlash=.12;$('damage').style.opacity=.9;if(health<=0)gameOver()}
+      }
+    }
+    for(let i=grenadesActive.length-1;i>=0;i--){
+      const g=grenadesActive[i];g.life-=dt;const nextX=g.x+g.vx*dt,nextZ=g.z+g.vz*dt;
+      if(!blocked(nextX,g.z))g.x=nextX;else g.vx*=-.35;
+      if(!blocked(g.x,nextZ))g.z=nextZ;else g.vz*=-.35;
+      const drag=Math.pow(.985,dt*60);g.vx*=drag;g.vz*=drag;
+      if(g.life<=0){
+        if(g.type==='FRAG'){
+          explosionFX.push({x:g.x,z:g.z,type:'FRAG',life:.55,maxLife:.55});sfx('explosion');const playerDistance=Math.hypot(player.x-g.x,player.z-g.z);if(playerDistance<8)cameraShake=Math.max(cameraShake,(1-playerDistance/8)*9);
+          for(const e of [...enemies]){const d=Math.hypot(e.x-g.x,e.z-g.z);if(d<5)damageEnemy(e,110*(1-d/8))}
+          feed('FRAG PULSE · AREA DAMAGED');
+        }else if(g.type==='SMOKE'){
+          g.smokeLife=7;g.radius=5;feed('SMOKE SCREEN DEPLOYED');
+        }else{
+          explosionFX.push({x:g.x,z:g.z,type:'EMP',life:.7,maxLife:.7});sfx('emp');
+          for(const e of enemies){if(Math.hypot(e.x-g.x,e.z-g.z)<7){e.fire=Math.max(e.fire,3);e.slowed=Math.max(e.slowed,3)}}
+          feed('EMP BURST · HOSTILES DISRUPTED');
+        }
+        if(g.type==='SMOKE')continue;
+        grenadesActive.splice(i,1);
+      }
+    }
+    for(let i=grenadesActive.length-1;i>=0;i--){
+      const g=grenadesActive[i];if(g.smokeLife!==undefined){g.smokeLife-=dt;if(g.smokeLife<=0)grenadesActive.splice(i,1)}
+    }
+    for(let i=explosionFX.length-1;i>=0;i--){explosionFX[i].life-=dt;if(explosionFX[i].life<=0)explosionFX.splice(i,1)}
+    for(let i=pickups.length-1;i>=0;i--){
+      const p=pickups[i];p.age+=dt;if(Math.hypot(player.x-p.x,player.z-p.z)<.9){reserve=Math.min(gunData[weaponType].reserve*2,reserve+gunData[weaponType].mag*2);health=Math.min(maxHealth,health+18);$('health').textContent=Math.round(health);pickups.splice(i,1);updateAmmo();$('toast').textContent='SUPPLY ACQUIRED';setTimeout(()=>$('toast').textContent='',800)}
+    }
+    if(reloading){const p=Math.min(1,(performance.now()-reloadStart)/reloadDuration);$('reloadFill').style.width=`${p*100}%`;if(p>=1){const need=magazineCapacity()-ammag,take=Math.min(need,reserve);ammag+=take;reserve-=take;reloading=false;$('reload').style.display='none';$('reloadFill').style.width='0';updateAmmo()}}
+  }
+  if(damageFlash>0){damageFlash-=dt;if(damageFlash<=0)$('damage').style.opacity=0}
+  if(muzzleFlash>0)muzzleFlash=Math.max(0,muzzleFlash-dt);
+  if(recoil>0)recoil=Math.max(0,recoil-dt*.45);
+  if(cameraShake>0)cameraShake=Math.max(0,cameraShake-dt*14);
+  $('cross').style.transform=`translate(-50%,-50%) scale(${1+recoil*3})`;
+  draw();
+}
+function gameOver(){
+  active=false;mouseHeld=false;syncTouchControls();gameOverUnlock=!!document.pointerLockElement;document.exitPointerLock?.();$('overlay').style.display='grid';$('overlay').querySelector('h1').innerHTML='MISSION <span>FAILED</span>';$('overlay').querySelector('.sub').textContent=`Eliminations: ${kills} · reached wave ${wave} · ${runXP} XP`;$('start').textContent='TRY AGAIN';
+}
+function activateClassAbility(){
+  if(!active||paused||armoryOpen||classAbilityCooldown>0)return;
+  classAbilityCooldown=28;classAbilityTimer=playerClass==='engineer'||playerClass==='sentinel'?12:playerClass==='assault'||playerClass==='disruptor'||playerClass==='vanguard'?7:playerClass==='scout'?8:5;
+  let text='';
+  if(playerClass==='assault')text='OVERDRIVE · DAMAGE BOOST';
+  if(playerClass==='scout'){for(const e of enemies)e.revealed=8;text='RECON PING · HOSTILES MARKED'}
+  if(playerClass==='heavy'){armor=Math.min(100,armor+35);text='FORTIFY · ARMOR RESTORED'}
+  if(playerClass==='medic'){health=Math.min(maxHealth,health+45);$('health').textContent=Math.round(health);text='FIELD TREATMENT · HEALTH RESTORED'}
+  if(playerClass==='engineer'){barrierTimer=12;barrierAnchor={x:player.x,z:player.z};text='FIELD BARRIER · 12 SECOND COVER'}
+  if(playerClass==='sentinel')text='ENERGY SHELL · DAMAGE REDUCED';
+  if(playerClass==='disruptor'){for(const e of enemies){e.fire=Math.max(e.fire,2.2);e.slowed=5}text='EMP WAVE · HOSTILES SLOWED'}
+  if(playerClass==='vanguard')text='BLINK DRIVE · SPEED BOOST';
+  feed(text);$('abilityStatus').textContent=text;$('abilityEffect').textContent=playerClass==='engineer'?'FIELD BARRIER · 12.0S':playerClass==='scout'?'RECON PING · 8.0S':'';
+}
+function throwGrenade(){
+  if(!active||paused||armoryOpen||grenades<=0)return;
+  grenades--;
+  const dx=Math.cos(angle),dz=Math.sin(angle);
+  grenadesActive.push({x:player.x+dx*1.2,z:player.z+dz*1.2,vx:dx*7,vz:dz*7,type:grenadeType,life:1.15,radius:grenadeType==='SMOKE'?0:.1});
+  $('grenadeCount').textContent=grenades;feed(`${grenadeType} THROWN`);
+}
+function useMedkit(){
+  if(!active||paused||armoryOpen||medkits<=0||health>=maxHealth)return;
+  medkits--;health=Math.min(maxHealth,health+45);$('health').textContent=Math.round(health);$('medkitCount').textContent=medkits;feed('+45 HEALTH');
+}
+function useArmorKit(){
+  if(!active||paused||armoryOpen||armorKits<=0||armor>=100)return;
+  armorKits--;armor=Math.min(100,armor+55);$('armorCount').textContent=armorKits;feed('+55 ARMOR');
+}
+function refreshArmoryCredits(){
+  $('armoryCredits').textContent=`CREDITS · ${credits}`;
+  const upgrades=[['buyHealthUpgrade',180,healthUpgradeCount>=5],['buyDamageUpgrade',240,runDamage>=5],['buyReloadUpgrade',200,runReload>=4]];
+  for(const [id,cost,maxed] of upgrades){const button=$(id);button.disabled=maxed||credits<cost;button.textContent=maxed?'MAXED':credits<cost?`NEED ${cost} CR`:`BUY · ${cost} CR`}
+}
+function openArmory(){
+  if(!active||paused||armoryOpen)return;
+  armoryOpen=true;pauseGame();$('armory').style.display='flex';refreshArmoryCredits();document.exitPointerLock?.();
+}
+function closeArmory(){
+  armoryOpen=false;resumeGame();$('armory').style.display='none';requestGamePointerLock()
+}
+document.addEventListener('mousemove',e=>{
+  if(active&&!paused){angle-=e.movementX*.0022*sensitivity;pitch=Math.max(-150,Math.min(150,pitch+e.movementY*.12*sensitivity))}
+});
+document.addEventListener('keydown',e=>{
+  if(active&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
+  keys[e.code]=true;if(e.repeat)return;
+  if(e.code==='KeyR')reload();if(e.code==='KeyC'&&active&&!paused)crouched=!crouched;
+  if(e.code==='KeyE')activateClassAbility();
+  if(e.code==='KeyG')throwGrenade();
+  if(e.code==='KeyH')useMedkit();
+  if(e.code==='KeyJ')useArmorKit();
+  if(e.code==='KeyT'&&active&&!paused){const i=(grenadeTypeList.indexOf(grenadeType)+1)%grenadeTypeList.length;grenadeType=grenadeTypeList[i];$('grenadeType').textContent=grenadeType}
+  if(e.code==='KeyB'&&active){if(armoryOpen)closeArmory();else if(!paused)openArmory()}
+  if(e.code==='Escape'&&active){e.preventDefault();if(armoryOpen){closeArmory();return}if(paused){resumeGame();$('pause').style.display='none';requestGamePointerLock()}else{pauseGame();$('pause').style.display='grid';document.exitPointerLock?.()}}
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{keys={};mouseHeld=false;aiming=false;lookPointer=null;for(const id of ['movePad','lookPad']){const nub=$(id).querySelector('.touchNub');nub.style.left='50%';nub.style.top='50%'}updateAimUI();if(active&&!paused){pauseGame();$('pause').style.display='grid';document.exitPointerLock?.()}});
+document.addEventListener('mousedown',e=>{if(e.button===0&&active&&!paused){mouseHeld=true;shoot()}});
+document.addEventListener('mouseup',e=>{if(e.button===0)mouseHeld=false;if(e.button===2){aiming=false;updateAimUI()}});
+document.addEventListener('mousedown',e=>{if(e.button===2&&active&&!paused){e.preventDefault();aiming=true;updateAimUI()}});
+document.addEventListener('pointerlockchange',()=>{pointerLockPending=false;if(gameOverUnlock){gameOverUnlock=false;return}if(active&&!document.pointerLockElement&&!paused){pauseGame();$('pause').style.display='grid'}});
+document.addEventListener('click',e=>{if(active&&!paused&&!document.pointerLockElement&&canvas.contains(e.target))requestGamePointerLock()});
+document.addEventListener('contextmenu',e=>{if(active)e.preventDefault()});
+$('start').onclick=start;$('restart').onclick=start;$('resume').onclick=()=>{resumeGame();$('pause').style.display='none';requestGamePointerLock()};
+bindTouchAction('touchFire',()=>{},true);bindTouchAction('touchGrenade',throwGrenade);bindTouchAction('touchAbility',activateClassAbility);bindTouchAction('touchMedkit',useMedkit);bindTouchAction('touchArmor',useArmorKit);bindTouchAction('touchReload',reload);bindTouchAction('touchCycle',()=>{grenadeType=grenadeTypeList[(grenadeTypeList.indexOf(grenadeType)+1)%grenadeTypeList.length];$('grenadeType').textContent=grenadeType});bindTouchAction('touchCrouch',()=>{crouched=!crouched});bindTouchHoldKey('touchSprint','ShiftLeft');
+$('closeArmory').onclick=closeArmory;
+function updateOperatorPreview(){
+ const p=operatorProfiles[$('playerClass').value];if(!p)return;
+ $('operatorBadge').textContent=p.icon;$('operatorName').textContent=p.name;$('operatorDescription').textContent=p.desc;$('operatorPower').textContent=p.power;
+}
+$('buyHealthUpgrade').onclick=()=>{if(credits>=180&&healthUpgradeCount<5){credits-=180;healthUpgradeCount++;maxHealth+=20;health=Math.min(maxHealth,health+20);$('health').textContent=Math.round(health);feed('REINFORCED PLATING INSTALLED');refreshArmoryCredits()}else feed(healthUpgradeCount>=5?'PLATING MAXED':'NOT ENOUGH CREDITS')};
+$('buyDamageUpgrade').onclick=()=>{if(credits>=240&&runDamage<5){credits-=240;runDamage++;feed('WEAPON DAMAGE +12%');refreshArmoryCredits()}else feed(runDamage>=5?'WEAPON TUNING MAXED':'NOT ENOUGH CREDITS')};
+$('buyReloadUpgrade').onclick=()=>{if(credits>=200&&runReload<4){credits-=200;runReload++;feed('FAST HANDS INSTALLED');refreshArmoryCredits()}else feed(runReload>=4?'RELOAD TUNING MAXED':'NOT ENOUGH CREDITS')};
+$('playerClass').addEventListener('change',updateOperatorPreview);
+for(const id of settingIds){$(id).addEventListener('change',saveSettings)}
+loadSettings();updateOperatorPreview();updateCareerCard();$('careerHud').textContent=`CAREER · RANK ${profile.rank} · ${profile.kills||0} ELIMINATIONS · BEST STREAK ${profile.bestStreak||0}`;
+addEventListener('resize',syncTouchControls);
+draw();requestAnimationFrame(animate);
+</script>
+</body>
+</html>
